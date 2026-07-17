@@ -29,7 +29,7 @@
 ATOMS
 #undef ATOM_DECL
 
-static ErlNifBinary ident;
+static char *ident_data;
 
 static int load(ErlNifEnv* env, void** priv_data, ERL_NIF_TERM load_info)
 {
@@ -77,10 +77,15 @@ open(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
     int facility = get_facility(env, argv[2]);
     int logopts = 0;
+    ErlNifBinary ident;
     ERL_NIF_TERM value;
 
     if (enif_inspect_iolist_as_binary(env, argv[0], &ident) == 0)
         return enif_make_badarg(env);
+    if (!ident_data) {
+        ident_data = (char *)malloc(ident.size);
+        memcpy(ident_data, ident.data, ident.size);
+    }
 
 #ifdef LOG_CONS
     if (enif_get_map_value(env, argv[1], enif_make_atom(env, "cons"), &value))
@@ -112,7 +117,7 @@ open(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
         logopts |= LOG_PID;
 #endif
 
-    openlog((char *)ident.data, logopts, facility);
+    openlog(ident_data, logopts, facility);
     return enif_make_atom(env, "ok");
 }
 
